@@ -269,9 +269,6 @@ public:
   //   if (!lin) ensure (STEADY )       // and thus READY
   void add_lin (int lin, bool finish);
 
-  // Finish current lineral of clause
-  void endLin ();
-
   // Here are functions simplifying clause addition. The given literals
   // should all be valid (different from 'INT_MIN' and different from '0').
   //

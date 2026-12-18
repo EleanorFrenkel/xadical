@@ -35,7 +35,8 @@ Internal::Internal ()
 #endif
       arena (this), prefix ("c "), internal (this), external (0),
       termination_forced (false), vars (this->max_var),
-      lits (this->max_var) {
+      lits (this->max_var), always_sat (false), lin_parity ({1}), 
+      lin_clause ({{}}) {
   control.emplace_back (0, 0);
 
   // The 'dummy_binary' is used in 'try_to_subsume_clause' to fake a real
