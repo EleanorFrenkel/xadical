@@ -557,15 +557,11 @@ const char *Parser::parse_xnf_non_profiled (int &vars, int strict, double start)
       (void) start;
 #endif
     }
+    // Clause like '1+-2+3 4+5' is made up of two or-separated linerals 
+    // (1 xor -2 xor 3) or (4 xor 5)
+    // TODO
     // vvv needs to by implemented vvv
-    solver->addToLin (lin);
-    if(ch != '+') {
-      // Clause like '1+-2+3 4+5' is made up of two or-separated linerals 
-      // (1 xor -2 xor 3) or (4 xor 5)
-      // TODO
-      // vvv needs to by implemented vvv
-      solver->endLin();
-    }
+    solver->add_lin (lin, ch != '+');
     if (!lin && parsed++ >= clauses && strict != FORCED)
       PER ("too many clauses");
   }

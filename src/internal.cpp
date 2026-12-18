@@ -240,6 +240,107 @@ void Internal::add_original_lit (int lit) {
   }
 }
 
+void Internal::simplify_lineral() {
+    vector<int> lineral = lin_clause.back();
+
+    // Sort lineral
+    std::sort (lineral.begin (), lineral.end ());
+
+    // Remove duplicates
+    size_t read = 0;
+    size_t write = 0;
+    while (read < lineral.size ()) {
+      if (read + 1 < lineral.size () && lineral[read] == lineral[read + 1]) {
+        // (x xor x xor y) = y, skip the duplicate 
+        read += 2;
+      } else {
+        lineral[write++] = lineral[read++];
+      }
+    }
+    
+    lineral.resize (write);
+
+    if(write == 0) {
+      // The lineral was all duplicates! Nothing left!
+      // If parity is 1 then the non-inverted lineral is always false, drop from clause
+      // If parity is 0 then the non-inverted lineral is always true, drop clause
+      if(lin_parity.back()) {
+        lin_parity.pop_back();
+        lin_clause.pop_back();
+      } else {
+        // Ignores all literals until clause is done, does not add clause.
+        always_sat = true;
+      }
+    } else {
+      lin_clause.push_back({});
+      lin_parity.push_back(1);
+      // We store the inverted lineral internally.
+      // Instead of satisfying the clause lin_1 or lin_2 or lin_3 ... 
+      // We falsify !lin_1 and !lin_2 and !lin_3 ...
+      // When all but one lineral are false, the last lineral must be true.
+      // We can use this for p 
+    }
+}
+
+void Internal::add_original_lin (int lit, bool finish) {
+  int lin = abs (lit);
+  assert (lin <= max_var);
+  if(lin != lit) {
+    // Parity is flipped when a negative literal is read
+    lin_parity.back() = !lin_parity.back();
+  }
+  if (lin) {
+    if(always_sat) {
+      return;
+    }
+    lin_clause.back().push_back (lin);
+    
+    if(finish) {
+      simplify_lineral();
+    }
+    return;
+  } else if(!always_sat) {
+    // The clause is done (we read 0) and is not trivially sat
+    simplify_lineral();
+
+    const int64_t id =
+        original_id < reserved_ids ? ++original_id : ++clause_id;
+    /*if (proof) {
+      // Use the external form of the clause for printing in proof
+      // Externalize(internalized literal) != external literal
+      assert (!lin_clause.size () || !external->eclause.empty ());
+      proof->add_external_original_clause (id, false, external->eclause);
+    }
+    if (internal->opts.check &&
+        (internal->opts.checkwitness || internal->opts.checkfailed)) {
+      bool forgettable = from_propagator && ext_clause_forgettable;
+      if (forgettable && opts.check) {
+        assert (!lin_clause.size () || !external->eclause.empty ());
+
+        // initialize the vector to the correct size directly
+        external->forgettable_original[id].reserve (
+            1 + external->eclause.size ());
+        // First integer is the presence-flag (even if the clause is
+        // empty)
+        external->forgettable_original[id].push_back (1);
+
+        for (auto const &elit : external->eclause)
+          external->forgettable_original[id].push_back (elit);
+
+        LOG (external->eclause,
+             "clause added to external forgettable map:");
+      }
+    }*/
+
+    add_new_original_lclause (id);
+  }
+  always_sat = false;
+  lin_clause.resize(1);
+  lin_clause.back().clear();
+  lin_parity.resize(1);
+  lin_parity.back() = 1;
+}
+
 void Internal::finish_added_clause_with_id (int64_t id, bool restore) {
   if (proof) {
     // Use the external form of the clause for printing in proof

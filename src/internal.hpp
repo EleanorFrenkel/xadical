@@ -74,6 +74,7 @@ extern "C" {
 #include "level.hpp"
 #include "lidruptracer.hpp"
 #include "limit.hpp"
+#include "lineral.hpp"
 #include "logging.hpp"
 #include "lratchecker.hpp"
 #include "lrattracer.hpp"
@@ -272,6 +273,9 @@ struct Internal {
   size_t no_conflict_until;  // largest trail prefix without conflict
   vector<int> trail;         // currently assigned literals
   vector<int> clause;        // simplified in parsing & learning
+  vector<vector<int>> lin_clause;        // simplified in parsing & learning
+  bool always_sat;     
+  vector<bool> lin_parity;       
   vector<int> assumptions;   // assumed literals
   vector<int> constraint;    // literals of the constraint
   vector<int> original;      // original added literals
@@ -295,6 +299,7 @@ struct Internal {
   vector<int> probes;       // remaining scheduled probes
   vector<Level> control;    // 'level + 1 == control.size ()'
   vector<Clause *> clauses; // ordered collection of all clauses
+  vector<LinClause *> lclauses; // collection of all lineral clauses
   Averages averages;        // glue, size, jump moving averages
   Delay delay[2];           // Delay certain functions
   Delay congruence_delay;   // Delay congruence if not successful recently
@@ -359,6 +364,8 @@ struct Internal {
   void init_scores (int old_max_var, int new_max_var);
 
   void add_original_lit (int lit);
+  void simplify_lineral (void);
+  void add_original_lin (int lit, bool finish);
 
   // only able to restore irredundant clause
   void finish_added_clause_with_id (int64_t id, bool restore = false);
@@ -713,6 +720,7 @@ struct Internal {
   // these functions work on the global temporary 'clause'.
   //
   Clause *new_clause (bool red, int glue = 0, int64_t new_id = 0);
+  LinClause *new_lineral_clause (bool red, int glue = 0, int64_t new_id = 0);
   void promote_clause (Clause *, int new_glue);
   void undelete_clause (Clause *);
   void promote_clause_glue_only (Clause *, int new_glue);
@@ -747,6 +755,7 @@ struct Internal {
   void mark_garbage (Clause *);
   void assign_original_unit (int64_t, int);
   void add_new_original_clause (int64_t);
+  void add_new_original_lclause (int64_t);
   Clause *new_learned_redundant_clause (int glue);
   Clause *new_hyper_binary_resolved_clause (bool red, int glue);
   Clause *new_clause_as (const Clause *orig);

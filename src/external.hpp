@@ -366,6 +366,7 @@ public:
   // Proxies to IPASIR functions.
 
   void add (int elit);
+  void add_lin (int elit, bool finish);
   void assume (int elit);
   int solve (bool preprocess_only);
 

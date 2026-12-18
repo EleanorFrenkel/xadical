@@ -291,6 +291,23 @@ void External::add (int elit) {
     eclause.clear ();
 }
 
+void External::add_lin (int elit, bool finish) {
+  assert (elit != INT_MIN);
+
+  const int ilit = internalize (elit);
+  assert (!elit == !ilit);
+
+  if (elit)
+    LOG ("adding external %d as internal %d", elit, ilit);
+  /*
+  // This leads to a quadratic regression when adding new variables
+  // with a user propagator connected.
+   if (internal->external_prop)
+   internal->activating_all_new_imported_literals ();
+  */
+  internal->add_original_lin (ilit, finish);
+}
+
 void External::assume (int elit) {
   assert (elit);
   reset_extended ();
